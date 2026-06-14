@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#64B5F6">
+
+    <title>基金助手</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+
+    <!-- 样式 -->
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- ═══ 顶部导航栏 ═══ -->
+    <header class="nav-bar" id="navBar">
+        <button class="nav-btn nav-btn--back" id="btnBack" style="display:none;">
+            ← <span data-i18n="back">返回</span>
+        </button>
+        <h1 class="nav-title" id="navTitle">基金助手</h1>
+        <div class="nav-actions">
+            <button class="nav-btn nav-btn--lang" id="btnLang" title="Switch Language">EN</button>
+            <button class="nav-btn nav-btn--settings" id="btnSettings">⚙</button>
+        </div>
+    </header>
+
+    <!-- ═══ 主内容区 ═══ -->
+    <main class="main-content" id="mainContent">
+
+        <!-- 首页视图：资讯列表 -->
+        <section class="view view--home" id="viewHome">
+            <!-- 日期行 -->
+            <div class="date-bar" id="dateBar">
+                📅 <span id="dateText">加载中...</span>
+            </div>
+
+            <!-- 搜索栏 -->
+            <div class="search-bar" id="searchBar">
+                <input type="search" class="search-input" id="searchInput"
+                       placeholder="搜索资讯..." enterkeyhint="search">
+                <button class="search-clear" id="btnSearchClear" style="display:none;">✕</button>
+            </div>
+
+            <!-- 排序 + 过滤行 -->
+            <div class="filter-bar" id="filterBar">
+                <div class="sort-tabs">
+                    <button class="sort-tab sort-tab--active" data-sort="time">
+                        <span>⏱</span> <span data-i18n="sortLatest">最新</span>
+                    </button>
+                    <button class="sort-tab" data-sort="heat">
+                        <span>🔥</span> <span data-i18n="sortHot">最热</span>
+                    </button>
+                </div>
+                <label class="toggle toggle--small" id="toggleLow">
+                    <span class="toggle-label" data-i18n="hideLow">隐藏低影响</span>
+                    <input type="checkbox" id="toggleLowImpact">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <!-- 连接状态提示 -->
+            <div class="status-bar" id="statusBar">
+                <span class="status-dot status-dot--checking"></span>
+                <span id="statusText">正在检查后端连接...</span>
+            </div>
+
+            <!-- 搜索结果提示 -->
+            <div class="search-info" id="searchInfo" style="display:none;">
+                <span id="searchInfoText"></span>
+                <button class="search-info-clear" id="btnSearchInfoClear">✕ 清除</button>
+            </div>
+
+            <!-- 资讯卡片列表 -->
+            <div class="news-list" id="newsList">
+                <!-- 空状态占位 -->
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">📭</div>
+                    <p class="empty-title">暂无资讯</p>
+                    <p class="empty-desc">资讯将在每日上午 9:00 自动更新</p>
+                    <button class="btn btn--primary btn--refresh" id="btnRefresh">
+                        手动刷新 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 详情视图：资讯详情 + AI 分析 -->
+        <section class="view view--detail" id="viewDetail" style="display:none;">
+            <div class="detail-content" id="detailContent">
+                <!-- 动态渲染 -->
+            </div>
+        </section>
+
+        <!-- 设置视图 -->
+        <section class="view view--settings" id="viewSettings" style="display:none;">
+            <div class="settings-group">
+                <h3 class="settings-group-title" data-i18n="notifySettings">通知设置</h3>
+                <div class="settings-item">
+                    <span class="settings-label" data-i18n="pushNotify">推送通知</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="togglePush">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="settings-item" id="settingsTimeItem">
+                    <span class="settings-label" data-i18n="pushTime">推送时间</span>
+                    <input type="time" id="inputPushTime" class="settings-time-input" value="09:00">
+                </div>
+            </div>
+            <div class="settings-group">
+                <h3 class="settings-group-title" data-i18n="dataStats">数据统计</h3>
+                <div class="settings-item">
+                    <span class="settings-label" data-i18n="newsTotal">资讯总数</span>
+                    <span class="settings-value" id="statNewsTotal">—</span>
+                </div>
+                <div class="settings-item">
+                    <span class="settings-label" data-i18n="analyzedCount">已 AI 分析</span>
+                    <span class="settings-value" id="statAnalyzed">—</span>
+                </div>
+                <div class="settings-item">
+                    <span class="settings-label" data-i18n="nextJob">下次定时任务</span>
+                    <span class="settings-value" id="statNextJob">—</span>
+                </div>
+            </div>
+            <div class="settings-group">
+                <h3 class="settings-group-title" data-i18n="about">关于</h3>
+                <div class="settings-item">
+                    <span class="settings-label" data-i18n="version">版本</span>
+                    <span class="settings-value">v0.2.0</span>
+                </div>
+                <div class="settings-item">
+                    <span class="settings-label" data-i18n="dataSource">数据来源</span>
+                    <span class="settings-value">CNBC / MarketWatch RSS</span>
+                </div>
+                <div class="settings-item">
+                    <span class="settings-label" data-i18n="aiModel">AI 模型</span>
+                    <span class="settings-value">DeepSeek</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══ 底部导航栏 ═══ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="#/" class="nav-item nav-item--active" data-route="/">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-label" data-i18n="navHome">首页</span>
+        </a>
+        <a href="#/settings" class="nav-item" data-route="/settings">
+            <span class="nav-icon">⚙</span>
+            <span class="nav-label" data-i18n="navSettings">设置</span>
+        </a>
+    </nav>
+
+    <!-- ═══ 脚本 ═══ -->
+    <script src="/js/i18n.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+
+    <!-- Service Worker 注册 -->
+    <script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js')
+            .then(reg => console.log('[SW] 注册成功:', reg.scope))
+            .catch(err => console.warn('[SW] 注册失败:', err));
+    }
+    // 初始化语言按钮
+    document.getElementById('btnLang').textContent = currentLang === 'zh' ? 'EN' : '中文';
+    </script>
+</body>
+</html>
