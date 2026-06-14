@@ -4,6 +4,7 @@
 """
 
 import asyncio
+import json
 import logging
 import re
 from datetime import datetime, timezone, timedelta
@@ -26,25 +27,73 @@ def beijing_now():
 
 
 # ── RSS 源配置 ──────────────────────────────────────────────
-# 每个源包含：name（来源名称）、url（RSS 地址）、lang（语言）
+# 每个源包含：name（来源名称）、url（地址）、lang（语言）、type（rss/json_api）
 RSS_SOURCES = [
-    # ✅ 已验证可用
+    # ✅ 已验证可用 — 英文 RSS
     {
         "name": "CNBC Top News",
         "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114",
         "lang": "en",
+        "type": "rss",
     },
     {
         "name": "MarketWatch",
         "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
         "lang": "en",
+        "type": "rss",
     },
     # ⚠️ 以下源暂不可用（403/404/被墙），保留备用
-    # {"name": "Yahoo Finance", "url": "https://finance.yahoo.com/news/rssindex", "lang": "en"},
-    # {"name": "Reuters", "url": "https://www.reutersagency.com/feed/", "lang": "en"},
-    # {"name": "Google News Business", "url": "https://news.google.com/rss/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx6TVdZU0FtVnVHZ0pWVXlnQVAB", "lang": "en"},
-    # {"name": "Investing.com", "url": "https://www.investing.com/rss/news.rss", "lang": "en"},
+    # {"name": "Yahoo Finance", "url": "https://finance.yahoo.com/news/rssindex", "lang": "en", "type": "rss"},
+    # {"name": "Reuters", "url": "https://www.reutersagency.com/feed/", "lang": "en", "type": "rss"},
+    # {"name": "Google News Business", "url": "https://news.google.com/rss/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx6TVdZU0FtVnVHZ0pWVXlnQVAB", "lang": "en", "type": "rss"},
+    # {"name": "Investing.com", "url": "https://www.investing.com/rss/news.rss", "lang": "en", "type": "rss"},
 ]
+
+# ── 中文 JSON API 数据源（东方财富 7x24 快讯）─────────────────
+# 免费、无需注册、无需 Key，直接返回 JSON 格式财经快讯
+JSON_API_SOURCES = [
+    {
+        "name": "东方财富 7x24",
+        "url": "https://newsapi.eastmoney.com/kuaixun/v1/getlist_102_ajaxResult_50_1_.html",
+        "lang": "zh",
+        "type": "json_api",
+    },
+    {
+        "name": "东方财富 7x24 (P2)",
+        "url": "https://newsapi.eastmoney.com/kuaixun/v1/getlist_102_ajaxResult_50_2_.html",
+        "lang": "zh",
+        "type": "json_api",
+    },
+]
+
+# ── RSSHub 中文财经路由（多实例容错）─────────────────────────
+# RSSHub 是开源 RSS 生成器，将中文财经网站转为 RSS 格式
+# 公共实例可能不稳定或缺少路由，抓取失败自动跳过
+RSSHUB_BASE_URLS = [
+    "https://rsshub.rssforever.com",
+    "https://rsshub.pseudoyu.com",
+    "https://rss.peachyjoy.top",
+]
+
+RSSHUB_ROUTES = [
+    ("财联社 电报", "/cls/telegraph/"),
+    ("金十数据 快讯", "/jin10/"),
+    ("格隆汇 7x24", "/gelonghui/live"),
+    ("汇通网 7x24", "/fx678/kx"),
+]
+
+RSSHUB_SOURCES = []
+for route_name, route_path in RSSHUB_ROUTES:
+    for base_url in RSSHUB_BASE_URLS:
+        RSSHUB_SOURCES.append({
+            "name": route_name,
+            "url": f"{base_url}{route_path}",
+            "lang": "zh",
+            "type": "rss",
+        })
+
+# ── 合并所有数据源 ──────────────────────────────────────────
+ALL_SOURCES = RSS_SOURCES + JSON_API_SOURCES + RSSHUB_SOURCES
 
 # ── 文本清理 ────────────────────────────────────────────────
 
@@ -152,9 +201,80 @@ async def fetch_single_rss(source: dict, client: httpx.AsyncClient) -> list[dict
     return items
 
 
+# ── JSON API 抓取（东方财富 7x24 等）─────────────────────────
+
+
+async def fetch_json_api(source: dict, client: httpx.AsyncClient) -> list[dict]:
+    """
+    从 JSON API 抓取财经资讯（东方财富 7x24 快讯）
+    响应格式为 JS-wrapped JSON：var ajaxResult={...}
+    返回格式与 fetch_single_rss() 一致：
+    {title, summary, source_name, source_url, published_at}
+    抓取失败时返回空列表（不抛异常，保证其他源继续）
+    """
+    name = source["name"]
+    url = source["url"]
+
+    try:
+        response = await client.get(url, follow_redirects=True, timeout=15.0)
+        response.raise_for_status()
+    except httpx.HTTPStatusError as e:
+        logger.warning(f"[{name}] HTTP {e.response.status_code}，跳过")
+        return []
+    except Exception as e:
+        logger.warning(f"[{name}] 请求失败: {e}")
+        return []
+
+    # 东方财富 API 返回 "var ajaxResult={...}" 格式，提取 JSON 部分
+    text = response.text
+    match = re.search(r"ajaxResult\s*=\s*(\{.*\})", text, re.DOTALL)
+    if not match:
+        logger.warning(f"[{name}] 响应格式异常（未找到 ajaxResult）")
+        return []
+
+    try:
+        data = json.loads(match.group(1))
+    except json.JSONDecodeError as e:
+        logger.warning(f"[{name}] JSON 解析失败: {e}")
+        return []
+
+    lives_list = data.get("LivesList") or []
+
+    items = []
+    for entry in lives_list:
+        title = (entry.get("title") or "").strip()
+        if not title:
+            continue
+
+        # 摘要：去掉开头的【标签】前缀
+        summary = entry.get("digest") or ""
+        summary = re.sub(r"^【[^】]*】\s*", "", summary).strip()
+        summary = truncate(summary, 500)
+
+        # 原文链接（用于去重）
+        link = entry.get("url_unique") or entry.get("url_w") or ""
+
+        # 发布时间
+        published_at = entry.get("showtime") or beijing_now()
+
+        items.append(
+            {
+                "title": title,
+                "summary": summary,
+                "source_name": name,
+                "source_url": link,
+                "published_at": published_at,
+            }
+        )
+
+    logger.info(f"[{name}] 抓取到 {len(items)} 条资讯")
+    return items
+
+
 async def fetch_all_sources() -> list[dict]:
     """
-    并发抓取所有 RSS 源，合并去重后返回
+    并发抓取所有数据源（RSS + JSON API），合并去重后返回
+    根据 source.type 自动分发到对应抓取函数
     """
     all_items = []
 
@@ -167,11 +287,17 @@ async def fetch_all_sources() -> list[dict]:
             )
         }
     ) as client:
-        # 并发抓取所有源
-        tasks = [fetch_single_rss(source, client) for source in RSS_SOURCES]
+        # 根据 source.type 分发到对应抓取函数
+        tasks = []
+        for source in ALL_SOURCES:
+            if source.get("type") == "json_api":
+                tasks.append(fetch_json_api(source, client))
+            else:
+                tasks.append(fetch_single_rss(source, client))
+
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
-        for source, result in zip(RSS_SOURCES, results):
+        for source, result in zip(ALL_SOURCES, results):
             if isinstance(result, Exception):
                 logger.warning(f"[{source['name']}] 异常: {result}")
             else:

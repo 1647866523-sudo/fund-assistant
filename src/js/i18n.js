@@ -139,8 +139,40 @@ function tImpactLevel(level) {
     return (STRINGS[currentLang] || STRINGS.zh).impactLevel[level] || level;
 }
 
+/**
+ * 全局应用当前语言到所有 data-i18n 元素
+ * 遍历 DOM 中所有带 data-i18n 属性的元素，更新其文本
+ */
+function applyI18n() {
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.dataset.i18n;
+        el.textContent = t(key);
+    });
+}
+
+/**
+ * 切换语言（无刷新）
+ * 切换语言后通知 app.js 重新渲染当前视图
+ */
 function toggleLang() {
     currentLang = currentLang === "zh" ? "en" : "zh";
     localStorage.setItem("lang", currentLang);
-    location.reload();
+
+    // 更新语言按钮文字
+    const $btnLang = document.getElementById("btnLang");
+    if ($btnLang) {
+        $btnLang.textContent = currentLang === "zh" ? "EN" : "中文";
+    }
+
+    // 更新所有静态 i18n 元素
+    applyI18n();
+
+    // 更新搜索框 placeholder
+    const $searchInput = document.getElementById("searchInput");
+    if ($searchInput) {
+        $searchInput.placeholder = t("search");
+    }
+
+    // 触发自定义事件，通知 app.js 重新渲染视图
+    window.dispatchEvent(new CustomEvent("langchange"));
 }

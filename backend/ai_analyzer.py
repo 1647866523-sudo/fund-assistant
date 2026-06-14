@@ -17,11 +17,9 @@ from database import DB_PATH
 logger = logging.getLogger(__name__)
 
 # ── DeepSeek API 配置 ──────────────────────────────────────
-# API Key: 优先用环境变量 DEEPSEEK_API_KEY，否则用默认值
-DEEPSEEK_API_KEY = os.getenv(
-    "DEEPSEEK_API_KEY",
-    "sk-7e313759901641c1a2e4ce3462f5d54e",
-)
+# API Key：通过环境变量 DEEPSEEK_API_KEY 设置
+# 本地开发：创建 .env 文件写入 DEEPSEEK_API_KEY=your_key
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
 DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions"
 DEEPSEEK_MODEL = "deepseek-chat"
 
@@ -41,6 +39,8 @@ ANALYSIS_SYSTEM_PROMPT = """\
 - 客观、专业、简明扼要
 - 考虑事件的短期和中期影响
 - 从多角度评估（政策面、资金面、情绪面）
+- 分析结果始终使用中文输出（面向中国投资者）
+- 对于中文新闻，板块和资产名称保持中文原文
 
 请始终以 JSON 格式回复。"""
 

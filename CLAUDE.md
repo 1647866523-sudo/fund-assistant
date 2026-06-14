@@ -59,7 +59,8 @@
 │   ├── requirements.md
 │   ├── tech-spec.md
 │   ├── design-spec.md
-│   └── execution-plan.md
+│   ├── execution-plan.md
+│   └── deploy-guide.md    ← Render 免费部署指南
 ├── dev-logs/              ← 开发日志
 │   └── log-2026-06-14.md
 ├── src/                   ← 前端代码（PWA）
@@ -83,6 +84,8 @@
 │   ├── ai_analyzer.py     ← DeepSeek AI 分析 + 批量处理
 │   ├── generate_icons.py  ← PWA 图标生成脚本
 │   └── requirements.txt   ← Python 依赖
+├── requirements.txt       ← Python 依赖（供 Render 自动检测）
+├── render.yaml            ← Render 部署配置（Blueprint）
 └── data/
     └── fund.db            ← SQLite 数据库（40条资讯 + 6条AI分析）
 ```
@@ -91,14 +94,20 @@
 
 ## 当前状态
 
-- **阶段**：全部五个阶段 ✅ + 四项用户需求 ✅
-- **版本**：v0.3.0
-- **下一步**：手机真机验证 + 探索更多数据源
+- **阶段**：全部五个阶段 ✅ + v0.3 四项用户需求 ✅ + v0.4 中文资讯源 ✅
+- **版本**：v0.5.0
+- **下一步**：推送 GitHub → Render 云端部署
 - **阻塞项**：无
 
-### 最新更新 (v0.3.0)
-1. **热度评分** — AI 分析新增 `impact_level`(重大/中等/轻微) 和 `heat_score`(1-10)
-2. **低影响折叠** — 23 条低影响资讯可一键隐藏
-3. **语言切换** — 中/英文一键切换，localStorage 持久化
-4. **搜索功能** — 关键词搜索 + 防抖 + 多词匹配
-5. **热度排序** — 最新/最热排序切换
+### 最新更新 (v0.5.0)
+1. **Bug 修复** — 版本号同步(v0.2→v0.5)、数据源描述更新、下拉刷新中文检测修复、重复脚本清理
+2. **语言切换无刷新** — `toggleLang()` 不再 `location.reload()`，通过 `applyI18n()` + `langchange` 事件动态更新 UI
+3. **全量 AI 分析** — 195/195 条资讯全部完成 AI 分析（143 条新增），0 失败
+4. **Render 云端部署就绪** — 新增 `requirements.txt`、`render.yaml`、`docs/deploy-guide.md`
+
+### 历史更新 (v0.4.0)
+1. **中文资讯源** — 接入东方财富 7x24 快讯 JSON API（免费、无需注册）
+2. **RSSHub 备用** — 财联社/金十/格隆汇/汇通网 × 3 实例容错
+3. **数据库扩充** — 从 40 条扩至 195 条资讯，100 条来自中文源
+4. **AI Prompt 适配** — 强制中文输出分析结果
+5. **搜索验证** — 中文关键词搜索正常（"黄金"→5条）

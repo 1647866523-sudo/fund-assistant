@@ -94,7 +94,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="基金助手 API",
     description="基金助手移动端 PWA 后端服务",
-    version="0.2.0",
+    version="0.5.0",
     lifespan=lifespan,
 )
 
@@ -124,7 +124,7 @@ async def health_check():
 
     return {
         "status": "ok",
-        "version": "0.2.0",
+        "version": "0.5.0",
         "news_total": news_total,
         "analyzed_total": analyzed_total,
         "unanalyzed_total": unanalyzed_total,
@@ -370,9 +370,10 @@ if os.path.isdir(src_dir):
 if __name__ == "__main__":
     import uvicorn
 
+    port = int(os.getenv("PORT", 8000))
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
-        port=8000,
-        reload=True,
+        port=port,
+        reload=False,  # 生产环境不使用热重载
     )

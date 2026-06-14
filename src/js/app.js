@@ -414,18 +414,11 @@ async function loadSettings() {
             $statNext.textContent = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
         }
 
-        // 应用 i18n 到设置页
-        applyI18nToSettings();
+        // 应用 i18n（设置页静态文本）
+        applyI18n();
     } catch (error) {
         console.error("加载设置失败:", error);
     }
-}
-
-function applyI18nToSettings() {
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-        const key = el.dataset.i18n;
-        el.textContent = t(key);
-    });
 }
 
 // ── 健康检查 ────────────────────────────────────────────
@@ -474,7 +467,10 @@ function setupPullToRefresh() {
         }
     }, { passive: true });
     main.addEventListener("touchend", async () => {
-        if (!pulling || !$statusText.textContent.includes("Refresh") || !$statusText.textContent.includes("松开")) return;
+        if (!pulling) return;
+        // 只有状态栏显示"松开刷新"文案时才触发刷新
+        const pullText = t("pullRefresh");
+        if ($statusText.textContent !== pullText) return;
         pulling = false;
         $statusText.textContent = t("refreshing");
         try {
@@ -604,10 +600,15 @@ function init() {
     $btnLang.textContent = currentLang === "zh" ? "EN" : "中文";
     $searchInput.placeholder = t("search");
     $dateText.textContent = formatDate(new Date());
-    applyI18nToSettings();
+    applyI18n();
     checkHealth();
     setupPullToRefresh();
     router();
 }
+
+// 语言切换事件：重新渲染当前视图
+window.addEventListener("langchange", () => {
+    router();
+});
 
 document.addEventListener("DOMContentLoaded", init);

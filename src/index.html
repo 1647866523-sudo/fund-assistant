@@ -130,11 +130,11 @@
                 <h3 class="settings-group-title" data-i18n="about">关于</h3>
                 <div class="settings-item">
                     <span class="settings-label" data-i18n="version">版本</span>
-                    <span class="settings-value">v0.2.0</span>
+                    <span class="settings-value">v0.5.0</span>
                 </div>
                 <div class="settings-item">
                     <span class="settings-label" data-i18n="dataSource">数据来源</span>
-                    <span class="settings-value">CNBC / MarketWatch RSS</span>
+                    <span class="settings-value">东方财富 / CNBC / MarketWatch / RSSHub</span>
                 </div>
                 <div class="settings-item">
                     <span class="settings-label" data-i18n="aiModel">AI 模型</span>
@@ -169,8 +169,6 @@
             .then(reg => console.log('[SW] 注册成功:', reg.scope))
             .catch(err => console.warn('[SW] 注册失败:', err));
     }
-    // 初始化语言按钮
-    document.getElementById('btnLang').textContent = currentLang === 'zh' ? 'EN' : '中文';
     </script>
 </body>
 </html>

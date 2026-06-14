@@ -1,0 +1,14 @@
+# Render Blueprint — 基金助手自动部署配置
+# 文档：https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: fund-assistant
+    env: python
+    region: singapore  # 新加坡节点，国内访问相对较快
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DEEPSEEK_API_KEY
+        sync: false  # 不在 render.yaml 中明文存储，通过 Dashboard 设置
+    plan: free
